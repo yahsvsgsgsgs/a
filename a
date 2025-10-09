@@ -1,1 +1,108 @@
--- Teleport Switch Script with Removable Top Bar (Optimized)local player = game.Players.LocalPlayerlocal gui = Instance.new("ScreenGui")gui.Name = "TeleportSwitchUI"gui.ResetOnSpawn = falsegui.Parent = player:WaitForChild("PlayerGui")-- Framelocal frame = Instance.new("Frame")frame.Size = UDim2.new(0, 220, 0, 100)frame.Position = UDim2.new(0.5, -110, 0.75, 0)frame.BackgroundColor3 = Color3.fromRGB(30,30,30)frame.BorderSizePixel = 0frame.Parent = gui-- Top bar containerlocal topBar = Instance.new("Frame")topBar.Size = UDim2.new(1, 0, 0, 30)topBar.Position = UDim2.new(0, 0, 0, 0)topBar.BackgroundTransparency = 1topBar.Name = "TopBar"topBar.Parent = frame-- Title Labellocal title = Instance.new("TextLabel")title.Size = UDim2.new(1, -30, 1, 0)title.Position = UDim2.new(0, 5, 0, 0)title.BackgroundTransparency = 1title.Text = "Auto Tp To Acorn"title.TextColor3 = Color3.new(1,1,1)title.Font = Enum.Font.SourceSansBoldtitle.TextSize = 20title.TextXAlignment = Enum.TextXAlignment.Lefttitle.Parent = topBar-- Close (X) Buttonlocal closeBtn = Instance.new("TextButton")closeBtn.Size = UDim2.new(0, 25, 0, 25)closeBtn.Position = UDim2.new(1, -30, 0, 2)closeBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)closeBtn.Text = "X"closeBtn.TextColor3 = Color3.new(1,1,1)closeBtn.Font = Enum.Font.SourceSansBoldcloseBtn.TextSize = 18closeBtn.Parent = topBar-- Switch Buttonlocal switch = Instance.new("TextButton")switch.Size = UDim2.new(0, 100, 0, 40)switch.Position = UDim2.new(0.5, -50, 0.5, -10)switch.BackgroundColor3 = Color3.fromRGB(200,0,0)switch.Text = "OFF"switch.TextColor3 = Color3.new(1,1,1)switch.Font = Enum.Font.SourceSansBoldswitch.TextSize = 20switch.Parent = frame-- Statelocal enabled = falselocal function getChar()return player.Character or player.CharacterAdded:Wait()end-- Teleport logiclocal function teleportToAcorn(acorn)if enabled and acorn:IsA("Model") thenlocal char = getChar()local hrp = char:FindFirstChild("HumanoidRootPart")local acornPart = acorn.PrimaryPart or acorn:FindFirstChildWhichIsA("BasePart")if hrp and acornPart thenhrp.CFrame = acornPart.CFrame + Vector3.new(0,5,0)endendend-- Toggle Switchswitch.MouseButton1Click:Connect(function()enabled = not enabledif enabled thenswitch.Text = "ON"switch.BackgroundColor3 = Color3.fromRGB(0,200,0)-- only check Acorns that already exist in workspacefor _,obj in ipairs(workspace:GetChildren()) doif obj:IsA("Model") and obj.Name == "Acorn" thenteleportToAcorn(obj)endendelseswitch.Text = "OFF"switch.BackgroundColor3 = Color3.fromRGB(200,0,0)endend)-- Listen for new Acorns spawningworkspace.ChildAdded:Connect(function(obj)if obj:IsA("Model") and obj.Name == "Acorn" thenteleportToAcorn(obj)endend)-- Close Button (removes top bar + re-centers switch)closeBtn.MouseButton1Click:Connect(function()if frame:FindFirstChild("TopBar") thenframe.TopBar:Destroy()switch.Position = UDim2.new(0.5, -50, 0.5, -20)endend)
+-- Teleport Switch Script with Removable Top Bar (Optimized)
+
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "TeleportSwitchUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 100)
+frame.Position = UDim2.new(0.5, -110, 0.75, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+-- Top bar container
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 30)
+topBar.Position = UDim2.new(0, 0, 0, 0)
+topBar.BackgroundTransparency = 1
+topBar.Name = "TopBar"
+topBar.Parent = frame
+
+-- Title Label
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -30, 1, 0)
+title.Position = UDim2.new(0, 5, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Auto Tp To Acorn"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 20
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = topBar
+
+-- Close (X) Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 25, 0, 25)
+closeBtn.Position = UDim2.new(1, -30, 0, 2)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.Font = Enum.Font.SourceSansBold
+closeBtn.TextSize = 18
+closeBtn.Parent = topBar
+
+-- Switch Button
+local switch = Instance.new("TextButton")
+switch.Size = UDim2.new(0, 100, 0, 40)
+switch.Position = UDim2.new(0.5, -50, 0.5, -10)
+switch.BackgroundColor3 = Color3.fromRGB(200,0,0)
+switch.Text = "OFF"
+switch.TextColor3 = Color3.new(1,1,1)
+switch.Font = Enum.Font.SourceSansBold
+switch.TextSize = 20
+switch.Parent = frame
+
+-- State
+local enabled = false
+local function getChar()
+    return player.Character or player.CharacterAdded:Wait()
+end
+
+-- Teleport logic
+local function teleportToAcorn(acorn)
+    if enabled and acorn:IsA("Model") then
+        local char = getChar()
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local acornPart = acorn.PrimaryPart or acorn:FindFirstChildWhichIsA("BasePart")
+        if hrp and acornPart then
+            hrp.CFrame = acornPart.CFrame + Vector3.new(0,5,0)
+        end
+    end
+end
+
+-- Toggle Switch
+switch.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    if enabled then
+        switch.Text = "ON"
+        switch.BackgroundColor3 = Color3.fromRGB(0,200,0)
+        -- only check Acorns that already exist in workspace
+        for _,obj in ipairs(workspace:GetChildren()) do
+            if obj:IsA("Model") and obj.Name == "Acorn" then
+                teleportToAcorn(obj)
+            end
+        end
+    else
+        switch.Text = "OFF"
+        switch.BackgroundColor3 = Color3.fromRGB(200,0,0)
+    end
+end)
+
+-- Listen for new Acorns spawning
+workspace.ChildAdded:Connect(function(obj)
+    if obj:IsA("Model") and obj.Name == "Acorn" then
+        teleportToAcorn(obj)
+    end
+end)
+
+-- Close Button (removes top bar + re-centers switch)
+closeBtn.MouseButton1Click:Connect(function()
+    if frame:FindFirstChild("TopBar") then
+        frame.TopBar:Destroy()
+        switch.Position = UDim2.new(0.5, -50, 0.5, -20)
+    end
+end)
