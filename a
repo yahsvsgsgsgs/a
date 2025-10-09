@@ -36,12 +36,12 @@ end
 -- Collect optimizable objects
 local function getOptimizableObjects()
     local objects = {}
-    for _, obj in Workspace:GetChildren() do
+    for _, obj in ipairs(Workspace:GetChildren()) do
         if obj ~= Camera and obj ~= Workspace.Terrain and obj ~= LocalPlayer.Character and obj ~= tpPart then
             if (obj:IsA("BasePart") and obj.Name ~= "Baseplate" and not obj:IsA("SpawnLocation")) then
                 table.insert(objects, obj)
             elseif obj:IsA("Model") then
-                for _, desc in obj:GetDescendants() do
+                for _, desc in ipairs(obj:GetDescendants()) do
                     if desc:IsA("BasePart") and desc.Name ~= "Baseplate" and not desc:IsA("SpawnLocation") then
                         table.insert(objects, desc)
                     end
