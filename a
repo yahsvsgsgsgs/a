@@ -1,109 +1,93 @@
--- Teleport Switch Script with Removable Top Bar (Optimized)
+local Workspace = game:GetService("Workspace") 
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
 
-local player = game.Players.LocalPlayer
-local gui = Instance.new("ScreenGui")
-gui.Name = "TeleportSwitchUI"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+-- Toggle switch
+local OptimizationEnabled = false
 
--- Frame
-local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 220, 0, 100)
-frame.Position = UDim2.new(0.5, -110, 0.75, 0)
-frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
-frame.BorderSizePixel = 0
-frame.Parent = gui
+-- Teleport part (performance anchor, stays in Workspace)
+local tpPart = Instance.new("Part")
+tpPart.Size = Vector3.new(5,1,5)
+tpPart.Anchored = true
+tpPart.Transparency = 0.5
+tpPart.Color = Color3.fromRGB(0,255,0)
+tpPart.Name = "PerfAnchor"
+tpPart.CFrame = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart.CFrame * CFrame.new(0, -5, 0) or CFrame.new(0,5,0)
+tpPart.Parent = Workspace
 
--- Top bar container
-local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(1, 0, 0, 30)
-topBar.Position = UDim2.new(0, 0, 0, 0)
-topBar.BackgroundTransparency = 1
-topBar.Name = "TopBar"
-topBar.Parent = frame
-
--- Title Label
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -30, 1, 0)
-title.Position = UDim2.new(0, 5, 0, 0)
-title.BackgroundTransparency = 1
-title.Text = "Auto Tp To Acorn"
-title.TextColor3 = Color3.new(1,1,1)
-title.Font = Enum.Font.SourceSansBold
-title.TextSize = 20
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = topBar
-
--- Close (X) Button
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 25, 0, 25)
-closeBtn.Position = UDim2.new(1, -30, 0, 2)
-closeBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-closeBtn.Text = "X"
-closeBtn.TextColor3 = Color3.new(1,1,1)
-closeBtn.Font = Enum.Font.SourceSansBold
-closeBtn.TextSize = 18
-closeBtn.Parent = topBar
-
--- Switch Button
-local switch = Instance.new("TextButton")
-switch.Size = UDim2.new(0, 100, 0, 40)
-switch.Position = UDim2.new(0.5, -50, 0.5, -10)
-switch.BackgroundColor3 = Color3.fromRGB(200,0,0)
-switch.Text = "OFF"
-switch.TextColor3 = Color3.new(1,1,1)
-switch.Font = Enum.Font.SourceSansBold
-switch.TextSize = 20
-switch.Parent = frame
-
--- State
-local enabled = false
-local function getChar()
-    return player.Character or player.CharacterAdded:Wait()
+-- Helper: check if part is visible in camera view
+local function isPartVisible(part)
+    local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+    return onScreen and pos.Z > 0
 end
 
--- Teleport logic
-local function teleportToAcorn(acorn)
-    if enabled and acorn:IsA("Model") then
-        local char = getChar()
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        local acornPart = acorn.PrimaryPart or acorn:FindFirstChildWhichIsA("BasePart")
-        if hrp and acornPart then
-            hrp.CFrame = acornPart.CFrame + Vector3.new(0,5,0)
+-- Helper: set transparency for a part
+local function setPartVisibility(part, visible)
+    if part:IsA("BasePart") then
+        if visible then
+            part.LocalTransparencyModifier = 0
+        else
+            part.LocalTransparencyModifier = 1
         end
     end
 end
 
--- Toggle Switch
-switch.MouseButton1Click:Connect(function()
-    enabled = not enabled
-    if enabled then
-        switch.Text = "ON"
-        switch.BackgroundColor3 = Color3.fromRGB(0,200,0)
-        -- only check Acorns that already exist in workspace
-        for _,obj in ipairs(workspace:GetChildren()) do
-            if obj:IsA("Model") and obj.Name == "Acorn" then
-                teleportToAcorn(obj)
+-- Collect optimizable objects
+local function getOptimizableObjects()
+    local objects = {}
+    for _, obj in Workspace:GetChildren() do
+        if obj ~= Camera and obj ~= Workspace.Terrain and obj ~= LocalPlayer.Character and obj ~= tpPart then
+            if (obj:IsA("BasePart") and obj.Name ~= "Baseplate" and not obj:IsA("SpawnLocation")) then
+                table.insert(objects, obj)
+            elseif obj:IsA("Model") then
+                for _, desc in obj:GetDescendants() do
+                    if desc:IsA("BasePart") and desc.Name ~= "Baseplate" and not desc:IsA("SpawnLocation") then
+                        table.insert(objects, desc)
+                    end
+                end
             end
         end
+    end
+    return objects
+end
+
+-- Reset all parts visible when disabled
+local function resetAllVisible()
+    local objects = getOptimizableObjects()
+    for _, part in ipairs(objects) do
+        setPartVisibility(part, true)
+    end
+end
+
+-- Toggle function (you can bind this to a key)
+local function toggleOptimization()
+    OptimizationEnabled = not OptimizationEnabled
+    if not OptimizationEnabled then
+        resetAllVisible()
+        print("Optimization OFF")
     else
-        switch.Text = "OFF"
-        switch.BackgroundColor3 = Color3.fromRGB(200,0,0)
+        print("Optimization ON")
+    end
+end
+
+-- Example: bind toggle to "P"
+game:GetService("UserInputService").InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.P then
+        toggleOptimization()
     end
 end)
 
--- Listen for new Acorns spawning
-workspace.ChildAdded:Connect(function(obj)
-    if obj:IsA("Model") and obj.Name == "Acorn" then
-        teleportToAcorn(obj)
+-- Main loop
+task.spawn(function()
+    while task.wait(0) do
+        if OptimizationEnabled then
+            local objects = getOptimizableObjects()
+            for _, part in ipairs(objects) do
+                local visible = isPartVisible(part)
+                setPartVisibility(part, visible)
+            end
+        end
     end
 end)
-
--- Close Button (removes top bar + re-centers switch)
-closeBtn.MouseButton1Click:Connect(function()
-    if frame:FindFirstChild("TopBar") then
-        frame.TopBar:Destroy()
-        switch.Position = UDim2.new(0.5, -50, 0.5, -20)
-    end
-end)
- 
